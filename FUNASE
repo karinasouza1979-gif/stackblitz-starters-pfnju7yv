@@ -1,0 +1,216 @@
+"use client"
+
+import React, { useState, useEffect } from "react"
+import { 
+  LayoutDashboard, 
+  ClipboardList, 
+  Users, 
+  FileBarChart, 
+  Database, 
+  LogOut, 
+  UserCircle,
+  ShieldCheck,
+  AlertCircle
+} from "lucide-react"
+
+// --- TIPAGEM E CONSTANTES ---
+const CARGOS_COM_PERMISSAO = ["Coordenador", "Diretor", "Supervisor"];
+
+// --- COMPONENTE DE LOGIN ---
+const LoginComponent = ({ onLogin }: { onLogin: (data: any) => void }) => {
+  const [formData, setFormData] = useState({
+    nome: "", email: "", unidade: "", cargo: "colaborador"
+  });
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#1e293b] p-4 font-sans">
+      <div className="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md">
+        <div className="flex justify-center mb-6">
+          <div className="h-20 w-20 bg-blue-600 rounded-3xl flex items-center justify-center text-white text-4xl font-extrabold shadow-lg">F</div>
+        </div>
+        <h2 className="text-3xl font-bold text-center text-slate-800 mb-2">Portal FUNASE</h2>
+        <p className="text-center text-slate-500 mb-8 text-sm">Sistema de Gestão Socioeducativa</p>
+        
+        <form onSubmit={(e) => { e.preventDefault(); onLogin(formData); }} className="space-y-4">
+          <input 
+            type="text" placeholder="Nome Completo" required
+            className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+            onChange={(e) => setFormData({...formData, nome: e.target.value})}
+          />
+          <input 
+            type="email" placeholder="E-mail Institucional" required
+            className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none transition-all"
+            onChange={(e) => setFormData({...formData, email: e.target.value})}
+          />
+          <select 
+            className="w-full p-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none bg-white"
+            onChange={(e) => setFormData({...formData, cargo: e.target.value})}
+          >
+            <option value="colaborador">Colaborador</option>
+            <option value="Coordenador">Coordenador</option>
+            <option value="Diretor">Diretor</option>
+          </select>
+          <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-xl shadow-lg transform active:scale-95 transition-all">
+            Acessar Sistema
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+// --- COMPONENTE PRINCIPAL (DASHBOARD) ---
+export default function FunaseSystem() {
+  const [mounted, setMounted] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [activeNav, setActiveNav] = useState("dashboard");
+  const [userData, setUserData] = useState<any>(null);
+  const [activities, setActivities] = useState<any[]>([]);
+
+  // Efeito para carregar dados salvos
+  useEffect(() => {
+    const savedUser = localStorage.getItem("funase_user_data");
+    const savedActs = localStorage.getItem("funase_activities");
+    if (savedUser) {
+      setUserData(JSON.parse(savedUser));
+      setIsLoggedIn(true);
+    }
+    if (savedActs) setActivities(JSON.parse(savedActs));
+    setMounted(true);
+  }, []);
+
+  const handleLogin = (data: any) => {
+    setUserData(data);
+    setIsLoggedIn(true);
+    localStorage.setItem("funase_user_data", JSON.stringify(data));
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("funase_user_data");
+    setIsLoggedIn(false);
+  };
+
+  if (!mounted) return <div className="bg-[#1e293b] min-h-screen" />;
+  if (!isLoggedIn) return <LoginComponent onLogin={handleLogin} />;
+
+  return (
+    <div className="flex min-h-screen bg-[#f8fafc] font-sans">
+      {/* Sidebar Lateral */}
+      <aside className="hidden md:flex w-72 bg-[#1e293b] flex-col p-6 text-white fixed h-full shadow-2xl">
+        <div className="flex items-center gap-3 mb-10 px-2">
+          <div className="h-10 w-10 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-xl">F</div>
+          <span className="font-bold text-xl tracking-tight">FUNASE</span>
+        </div>
+        
+        <nav className="space-y-2 flex-1">
+          {[
+            { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard size={20}/> },
+            { id: "atividades", label: "Atividades", icon: <ClipboardList size={20}/> },
+            { id: "usuarios", label: "Usuários", icon: <Users size={20}/> },
+            { id: "relatorios", label: "Relatórios", icon: <FileBarChart size={20}/> },
+            { id: "backup", label: "Backup", icon: <Database size={20}/> }
+          ].map((item) => (
+            <button 
+              key={item.id} 
+              onClick={() => setActiveNav(item.id)}
+              className={`w-full flex items-center gap-3 p-3 rounded-xl transition-all ${
+                activeNav === item.id ? 'bg-blue-600 shadow-md' : 'hover:bg-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {item.icon}
+              <span className="font-medium">{item.label}</span>
+            </button>
+          ))}
+        </nav>
+
+        <div className="pt-6 border-t border-slate-700">
+          <div className="flex items-center gap-3 mb-6 px-2 text-slate-300">
+            <UserCircle size={24} />
+            <div className="overflow-hidden">
+              <p className="text-sm font-bold truncate">{userData.nome}</p>
+              <p className="text-xs text-slate-500 uppercase">{userData.cargo}</p>
+            </div>
+          </div>
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 p-3 text-red-400 hover:bg-red-950/30 rounded-xl transition-all">
+            <LogOut size={20}/>
+            <span className="font-medium">Sair</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Área Principal */}
+      <main className="flex-1 md:ml-72 p-4 md:p-10">
+        <header className="flex justify-between items-center mb-10">
+          <div>
+            <h2 className="text-3xl font-extrabold text-slate-800 capitalize">{activeNav}</h2>
+            <p className="text-slate-500">Gestão de Unidade Socioeducativa</p>
+          </div>
+          {CARGOS_COM_PERMISSAO.includes(userData.cargo) && (
+            <div className="flex items-center gap-2 bg-green-100 text-green-700 px-4 py-2 rounded-full text-xs font-bold border border-green-200 shadow-sm">
+              <ShieldCheck size={14} /> MODO ADMINISTRADOR
+            </div>
+          )}
+        </header>
+
+        {/* Conteúdo Dinâmico */}
+        <section className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 min-h-[500px]">
+          {activeNav === "dashboard" && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100">
+                <p className="text-blue-600 text-sm font-bold uppercase mb-1">Atividades Registradas</p>
+                <p className="text-4xl font-black text-blue-900">{activities.length}</p>
+              </div>
+              <div className="p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                <p className="text-slate-500 text-sm font-bold uppercase mb-1">Status do Sistema</p>
+                <p className="text-xl font-bold text-green-600">Conectado (Online)</p>
+              </div>
+              <div className="p-6 bg-orange-50 rounded-2xl border border-orange-100">
+                <p className="text-orange-600 text-sm font-bold uppercase mb-1">Unidade Ativa</p>
+                <p className="text-xl font-bold text-orange-900">{userData.unidade || "Recife-Centro"}</p>
+              </div>
+            </div>
+          )}
+
+          {activeNav === "atividades" && (
+            <div className="space-y-4">
+              <div className="flex justify-between items-center border-b pb-4">
+                <h3 className="text-xl font-bold text-slate-700">Registro de Atividades</h3>
+                <button 
+                  onClick={() => alert("Função de novo registro iniciada")}
+                  className="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-bold"
+                >
+                  + Nova Atividade
+                </button>
+              </div>
+              {activities.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-slate-400">
+                  <AlertCircle size={48} className="mb-4 opacity-20" />
+                  <p>Nenhuma atividade registrada no momento.</p>
+                </div>
+              ) : (
+                <ul className="divide-y">
+                  {/* Lista de atividades aqui */}
+                </ul>
+              )}
+            </div>
+          )}
+
+          {/* Outras seções seguem o mesmo padrão */}
+          {["usuarios", "relatorios", "backup"].includes(activeNav) && (
+            <div className="flex flex-col items-center justify-center py-32 text-slate-400">
+              <div className="bg-slate-100 p-6 rounded-full mb-4">
+                <Database size={32} />
+              </div>
+              <p className="font-medium text-slate-600">A seção de {activeNav} está pronta para receber seus dados.</p>
+              <p className="text-sm">Clique em editar para adicionar funções de banco de dados.</p>
+            </div>
+          )}
+        </section>
+        
+        <footer className="mt-10 text-center text-slate-400 text-xs">
+          &copy; 2026 FUNASE - Governo do Estado de Pernambuco. Todos os direitos reservados.
+        </footer>
+      </main>
+    </div>
+  );
+}
